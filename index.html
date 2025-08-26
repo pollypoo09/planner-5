@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minimalist Planner</title>
+<style>
+body {
+font-family: Arial, sans-serif;
+background: #fff;
+color: #000;
+margin: 0;
+padding: 0;
+}
+header {
+text-align: center;
+padding: 20px;
+font-size: 2em;
+border-bottom: 1px solid #ccc;
+}
+nav {
+display: flex;
+justify-content: center;
+margin: 10px 0;
+}
+nav button {
+margin: 0 5px;
+padding: 8px 16px;
+font-size: 1em;
+cursor: pointer;
+}
+.section {
+display: none;
+padding: 20px;
+}
+.active {
+display: block;
+}
+.month-grid {
+display: grid;
+grid-template-columns: repeat(7, 1fr);
+gap: 5px;
+}
+.month-grid div {
+border: 1px solid #ccc;
+min-height: 80px;
+padding: 5px;
+position: relative;
+}
+.day-number {
+font-weight: bold;
+}
+.task-list {
+margin-top: 5px;
+}
+.task {
+display: flex;
+justify-content: space-between;
+margin-bottom: 3px;
+}
+.add-task-btn {
+margin-top: 5px;
+cursor: pointer;
+font-size: 0.9em;
+}
+.routine {
+margin: 10px 0;
+padding: 5px;
+border: 1px dashed #aaa;
+}
+.sticker-btn {
+font-size: 1em;
+margin-left: 5px;
+cursor: pointer;
+}
+.birthday {
+position: absolute;
+top: 5px;
+right: 5px;
+}
+</style>
+</head>
+<body>
+
+<header>Minimalist Planner</header>
+
+<nav>
+<button onclick="showSection('daily')">Daily</button>
+<button onclick="showSection('weekly')">Weekly</button>
+<button onclick="showSection('monthly')">Monthly</button>
+<button onclick="showSection('yearly')">Yearly</button>
+</nav>
+
+<div id="daily" class="section active">
+<h2>Daily Tasks</h2>
+<div id="dailyRoutines" class="routine">
+<strong>Permanent Daily Routines:</strong>
+<div id="dailyRoutineList"></div>
+<button onclick="addRoutine('daily')">Add Daily Routine</button>
+</div>
+<div id="dailyTasks" class="task-list">
+<strong>Tasks for Today:</strong>
+<div id="todayTaskList"></div>
+<button onclick="addTask('today')">Add Task</button>
+</div>
+</div>
+
+<div id="weekly" class="section">
+<h2>Weekly Tasks</h2>
+<div id="weeklyRoutines" class="routine">
+<strong>Permanent Weekly Routines:</strong>
+<div id="weeklyRoutineList"></div>
+<button onclick="addRoutine('weekly')">Add Weekly Routine</button>
+</div>
+<div id="weeklyTasks">
+<div id="weekDaysContainer"></div>
+</div>
+</div>
+
+<div id="monthly" class="section">
+<h2>Monthly Tasks</h2>
+<div>
+<label for="monthName">Month: </label>
+<input type="text" id="monthName" placeholder="e.g., August" onchange="renderMonth()">
+</div>
+<div class="month-grid" id="monthGrid"></div>
+</div>
+
+<div id="yearly" class="section">
+<h2>Yearly Birthdays</h2>
+<div id="birthdayList"></div>
+<button onclick="addBirthday()">Add Birthday</button>
+</div>
+
+<script>
+let currentDate = new Date();
+let dailyRoutines = JSON.parse(localStorage.getItem('dailyRoutines')) || [];
+let weeklyRoutines = JSON.parse(localStorage.getItem('weeklyRoutines')) || [];
+let monthlyTasks = JSON.parse(localStorage.getItem('monthlyTasks')) || {};
+let birthdays = JSON.parse(localStorage.getItem('birthdays')) || {};
+
+function showSection(sectionId) {
+document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+document.getElementById(sectionId).classList.add('active');
+if(sectionId === 'monthly') renderMonth();
+if(sectionId === 'weekly') renderWeek();
+if(sectionId === 'daily') renderDailyTasks();
+if(sectionId === 'yearly') renderBirthdays();
+}
+
+function saveData() {
+localStorage.setItem('dailyRoutines', JSON.stringify(dailyRoutines));
+localStorage.setItem('weeklyRoutines', JSON.stringify(weeklyRoutines));
+localStorage.setItem('monthlyTasks', JSON.stringify(monthlyTasks));
+localStorage.setItem('birthdays', JSON.stringify(birthdays));
+}
+
+function addRoutine(type) {
+let name = prompt('Enter routine:');
+if(!name) return;
+if(type === 'daily') dailyRoutines.push(name);
+else weeklyRoutines.push(name);
+saveData();
+renderDailyTasks();
+renderWeek();
+}
+
+function addTask(dayKey) {
+let task = prompt('Enter task:');
+if(!task) return;
+if(!monthlyTasks[dayKey]) monthlyTasks[dayKey] = [];
+monthlyTasks[dayKey].push({task: task, stickers: []});
+saveData();
+renderDailyTasks();
+renderWeek();
+renderMonth();
+}
+
+function addSticker(dayKey, taskIndex) {
+let sticker = prompt('Enter emoji/sticker:');
+if(!sticker) return;
+monthlyTasks[dayKey][taskIndex].stickers.push(sticker);
+saveData();
+renderDailyTasks();
+renderWeek();
+renderMonth();
+}
+
+function addBirthday() {
+let name = prompt("Person's Name:");
+let date = prompt("Birthday (YYYY-MM-DD):");
+if(!name || !date) return;
+birthdays[date] = name;
+saveData();
+renderBirthdays();
+}
+
+function renderDailyTasks() {
+let dailyList = document.getElementById('dailyRoutineList');
+dailyList.innerHTML = '';
+dailyRoutines.forEach(r => dailyList.innerHTML += `<div>${r}</div>`);
+
+let todayList = document.getElementById('todayTaskList');
+todayList.innerHTML = '';
+let dayKey = currentDate.toISOString().split('T')[0];
+if(monthlyTasks[dayKey]) {
+monthlyTasks[dayKey].forEach((t,i) => {
+todayList.innerHTML += `<div class="task">${t.task} ${t.stickers.join(' ')} <span class="sticker-btn" onclick="addSticker('${dayKey}',${i})">➕</span></div>`;
+});
+}
+}
+
+function renderWeek() {
+let container = document.getElementById('weekDaysContainer');
+container.innerHTML = '';
+let today = new Date(currentDate);
+let dayOfWeek = today.getDay(); // 0=Sun
+let sunday = new Date(today);
+sunday.setDate(today.getDate() - dayOfWeek);
+let weekDays = [];
+for(let i=0;i<7;i++){
+let d = new Date(sunday);
+d.setDate(sunday.getDate()+i);
+weekDays.push(d);
+}
+
+let weeklyRoutineList = document.getElementById('weeklyRoutineList');
+weeklyRoutineList.innerHTML = '';
+weeklyRoutines.forEach(r => weeklyRoutineList.innerHTML += `<div>${r}</div>`);
+
+weekDays.forEach(d => {
+let key = d.toISOString().split('T')[0];
+let tasksHtml = '';
+if(monthlyTasks[key]){
+monthlyTasks[key].forEach((t,i) => {
+tasksHtml += `<div class="task">${t.task} ${t.stickers.join(' ')} <span class="sticker-btn" onclick="addSticker('${key}',${i})">➕</span></div>`;
+});
+}
+container.innerHTML += `<div class="routine"><strong>${d.toDateString()}</strong>${tasksHtml}<button onclick="addTask('${key}')">Add Task</button></div>`;
+});
+}
+
+function renderMonth() {
+let grid = document.getElementById('monthGrid');
+grid.innerHTML = '';
+let monthName = document.getElementById('monthName').value || (currentDate.toLocaleString('default',{month:'long'}));
+let year = currentDate.getFullYear();
+let firstDay = new Date(`${monthName} 1, ${year}`);
+let daysInMonth = new Date(year, firstDay.getMonth()+1,0).getDate();
+for(let i=1;i<=daysInMonth;i++){
+let dateObj = new Date(year, firstDay.getMonth(), i);
+let key = dateObj.toISOString().split('T')[0];
+let inner = `<div class="day-number">${i}</div>`;
+if(monthlyTasks[key]){
+monthlyTasks[key].forEach((t,i2)=>inner += `<div class="task">${t.task} ${t.stickers.join(' ')} <span class="sticker-btn" onclick="addSticker('${key}',${i2})">➕</span></div>`);
+}
+if(birthdays[key]){
+inner += `<div class="birthday">🎂 ${birthdays[key]}</div>`;
+}
+grid.innerHTML += `<div onclick="addTask('${key}')">${inner}</div>`;
+}
+}
+
+function renderBirthdays() {
+let list = document.getElementById('birthdayList');
+list.innerHTML = '';
+for(let date in birthdays){
+list.innerHTML += `<div>${birthdays[date]} - ${date}</div>`;
+}
+}
+
+showSection('daily');
+renderDailyTasks();
+renderWeek();
+renderMonth();
+renderBirthdays();
+</script>
+</body>
+</html>
